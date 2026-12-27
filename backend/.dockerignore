@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!engine.cpp
+!setup.py
+!manage.py
+!viva/
+viva/**/__pycache__/
+viva/**/*.pyc
