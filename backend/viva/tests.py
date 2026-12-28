@@ -27,9 +27,106 @@ class FlowTests(APITestCase):
     def auth(self, tokens):
         self.client.credentials(HTTP_AUTHORIZATION="Bearer " + tokens["access"])
 
-    def upload(self, ext="py", body=None):
+    def upload(self, ext="py", body=None, **options):
         file = File("sample." + ext, body if body is not None else SAMPLES[ext].encode())
-        return self.client.post("/api/sessions/", {"file": file}, format="multipart")
+        return self.client.post("/api/sessions/", {"file": file, **options}, format="multipart")
+
+    def start_learning(self):
+        session = self.upload(practice_mode="learning").data
+        self.assertEqual(session["practice_mode"], "learning")
+        return f"/api/sessions/{session['id']}/"
+
+    def test_interview_blocks_help_even_if_client_switches_modes(self):
+        self.assertEqual(self.upload(practice_mode="invalid").status_code, 400)
+        for options in ({}, {"practice_mode": "interview"}):
+            session = self.upload(**options).data
+            self.assertEqual(session["practice_mode"], "interview")
+            url = f"/api/sessions/{session['id']}/"
+            for action in ("hint", "reveal"):
+                result = self.client.post(url, dict(index=0, action=action, hint_number=1, practice_mode="learning"))
+                self.assertEqual(result.status_code, 403)
+            self.assertEqual(self.client.get(url).data["answered"], 0)
+
+    def test_hint_caps_resume_and_retries(self):
+        url = self.start_learning()
+        def hint(i, n):
+            return self.client.post(url, dict(index=i, action="hint", hint_number=n))
+        full = dict(score=10, feedback="Good example.")
+        with patch("viva.exam.ask", side_effect=[{"hint": "y = 2 * x", "alternative": "Look at x."}, full,
+                                                {"hint": "Try zero."}, {"hint": "Trace the product."},
+                                                full, dict(score=7, feedback="Good.")]) as ask:
+            self.assertEqual(hint(0, 2).status_code, 400)
+            self.assertEqual(hint(0, 1).data["question"]["hints"], ["Look at x."])
+            self.assertEqual(hint(0, 1).status_code, 200)
+            self.assertEqual(ask.call_count, 1)
+            self.assertEqual(self.client.get(url).data["question"]["hints"], ["Look at x."])
+            a = self.client.post(url, dict(index=0, answer="first", hints=[])).data
+            self.assertEqual(a["answers"][0]["score"], 9)
+            self.assertEqual(hint(0, 1).status_code, 409)
+            self.assertEqual(hint(1, 1).status_code, 200)
+            self.assertEqual(hint(1, 2).status_code, 200)
+            self.assertEqual(hint(1, 3).status_code, 400)
+            self.client.post(url, dict(index=1, answer="second"))
+            data = self.client.post(url, dict(index=2, answer="third")).data
+            self.assertEqual([a["score"] for a in data["answers"]], [9, 8, 7])
+            self.assertEqual(data["score"], 80)
+            self.assertEqual(data["stats"], dict(independent=1, accuracy=70, hints=3, reveals=0))
+            self.assertEqual(self.client.get(url).data["stats"], data["stats"])
+
+    def test_reveal_is_final_and_limits_followups(self):
+        url = self.start_learning()
+        solution = dict(answer="Twice x.", explanation="Multiply x by 2.",
+                        interview_response="I return twice the input.", followup="What about x = 3?")
+        with patch("viva.exam.ask", return_value=solution) as ask:
+            for i in range(5):
+                data = self.client.post(url, dict(index=i, action="reveal")).data
+                result = data["answers"][-1]
+                self.assertEqual(result["score"], 0)
+                self.assertEqual(result["solution"]["first"], 1 if result["focus"] == "Stats" else 2)
+                self.assertEqual(result["solution"]["last"], 2)
+                self.assertEqual(result["solution"]["example"], solution["interview_response"])
+                if i == 0:
+                    self.assertTrue(data["question"]["followup"])
+                if i == 1:
+                    self.assertIn("check", result["solution"])
+                self.assertEqual(self.client.post(url, dict(index=i, answer="retry")).status_code, 409)
+            self.assertEqual(ask.call_count, 5)
+        self.assertEqual(data["score"], 0)
+        self.assertEqual(data["stats"], dict(independent=0, accuracy=None, hints=0, reveals=5))
+        self.assertEqual(self.client.get(url).data["answers"], data["answers"])
+        self.assertEqual(self.client.get("/api/sessions/").data[0]["practice_mode"], "learning")
+
+    def test_unusable_help_never_costs_points(self):
+        url = self.start_learning()
+        for result in (None, {}, {"hint": "", "answer": "partial"}, {"hint": "result = x * 2"}):
+            with patch("viva.exam.ask", return_value=result):
+                for action in ("hint", "reveal"):
+                    response = self.client.post(url, dict(index=0, action=action, hint_number=1))
+                    self.assertEqual(response.status_code, 503)
+        data = self.client.get(url).data
+        self.assertEqual(data["answered"], 0)
+        self.assertNotIn("hints", data["question"])
+        self.assertIsNone(data["score"])
+
+    def test_reveal_accepts_numeric_result_and_verifies_evidence(self):
+        url = self.start_learning()
+        result = dict(answer=4, explanation="Double two.", interview_response="I multiply by two.",
+                      evidence="def double(self, x): return x * 2")
+        with patch("viva.exam.ask", return_value=result):
+            data = self.client.post(url, dict(index=0, action="reveal")).data
+        solution = data["answers"][0]["solution"]
+        self.assertEqual(solution["answer"], "4")
+        self.assertEqual((solution["first"], solution["last"]), (2, 2))
+        self.assertTrue(data["question"]["followup"])
+
+    def test_help_privacy(self):
+        url = self.start_learning()
+        self.auth(self.client.post("/api/signup/", dict(self.profile, email="third@example.org")).data)
+        with patch("viva.exam.ask") as ask:
+            for action in ("hint", "reveal"):
+                response = self.client.post(url, dict(index=0, action=action, hint_number=1))
+                self.assertEqual(response.status_code, 404)
+            ask.assert_not_called()
 
     def test_all_grammars(self):
         for ext in SAMPLES:

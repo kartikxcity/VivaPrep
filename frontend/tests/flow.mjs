@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
 
 const url = 'http://127.0.0.1:5173'
+const learning = process.argv.includes('--learning')
 const browser = await chromium.launch({channel: process.env.CHROME_CHANNEL || 'chrome'})
 await mkdir('../.local/shots', {recursive: true})
 const py = `def find_index(values, target):
@@ -69,18 +70,63 @@ async function run(width, height, mobile) {
   await page.getByText('No sessions yet').waitFor()
   await page.locator('nav a[href="/upload"]').click()
   await page.waitForSelector('input[type=file]',{state:'attached'})
+  await page.locator('input[value="' + (learning ? 'learning' : 'interview') + '"]').check()
   await shot('upload')
   const name = mobile ? 'search.cpp' : 'search.py'
   await page.locator('input[type=file]').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(mobile ? cpp : py)})
   await click('Start viva')
   await page.waitForSelector('textarea',{timeout:55000})
   await shot('session')
+  assert.equal(await page.locator('.tools').count(), learning ? 1 : 0)
   if (mobile) {
     await page.locator('.code summary').click()
     await shot('code')
     await page.locator('.code summary').click()
   }
   let i = 0
+  if (learning) {
+    const waitFor = async selector => {
+      await page.locator(selector).or(page.getByRole('alert')).first().waitFor({timeout:50000})
+      if (await page.getByRole('alert').count()) throw Error(await page.getByRole('alert').innerText())
+    }
+    await page.locator('textarea').fill('My draft')
+    // An unavailable examiner must leave both the draft and the full ten points intact.
+    await page.route('**/api/sessions/*/', route => route.fulfill({
+      status: 503, json: {detail: 'AI help is unavailable. Try again.'},
+    }), {times: 1})
+    await click('Get hint')
+    await page.getByRole('alert').waitFor()
+    assert.equal(await page.locator('textarea').inputValue(), 'My draft')
+    assert.match(await page.locator('.cost').innerText(), /Max 10\/10/)
+    await click('Get hint')
+    await waitFor('.clue')
+    assert.equal(await page.locator('textarea').inputValue(), 'My draft')
+    await click('Get hint 2')
+    await waitFor('.clue:nth-child(2)')
+    assert.equal(await page.locator('textarea').inputValue(), 'My draft')
+    await shot('hints')
+    await page.reload()
+    await waitFor('.clue:nth-child(2)')
+    assert.ok(await page.getByRole('button',{name:'Hints used'}).isDisabled())
+    await page.locator('textarea').fill('When values[mid] is below target, low moves to mid + 1. Otherwise if greater, high moves to mid - 1. With sorted input this discards half the interval.')
+    await click('Submit answer')
+    await waitFor('.question .feedback')
+    assert.match(await page.locator('.feedback').innerText(), /8\/10/)
+    await page.locator('.question button.primary').click()
+    await page.locator('textarea').fill('Keep this')
+    await click('Show answer')
+    await click('Keep trying')
+    assert.equal(await page.locator('textarea').inputValue(), 'Keep this')
+    await click('Show answer')
+    await click('Reveal for 0/10')
+    await waitFor('.question .solution')
+    assert.match(await page.locator('.solution').innerText(), /0\/10/)
+    await shot('solution')
+    await page.locator('.question button.primary').click()
+    await page.locator('.previous summary').click()
+    await page.locator('.previous .solution').waitFor()
+    i = 2
+  }
   const answers = [
     'I am unsure.',
     'The input values must be sorted. When the target exceeds values[mid], find_index removes the left half by setting low to mid + 1. This keeps the search interval shrinking.',
@@ -91,7 +137,7 @@ async function run(width, height, mobile) {
   while (i < 5) {
     await page.locator('textarea').fill(answers[i])
     await click('Submit answer')
-    await page.waitForSelector('.feedback',{timeout:55000})
+    await page.waitForSelector('.question > .feedback',{timeout:55000})
     if (!i) await shot('feedback')
     i++
     const next = page.locator('.question button.primary')
@@ -105,6 +151,13 @@ async function run(width, height, mobile) {
     }
   }
   await page.waitForSelector('.ring')
+  if (learning) {
+    const stats = await page.locator('.assistance strong').allTextContents()
+    assert.equal(Number(stats[0]), i - 2)
+    assert.deepEqual(stats.slice(2), ['2', '1'])
+    await page.locator('.review summary').nth(1).click()
+    await page.locator('.review .solution').waitFor()
+  }
   await page.locator('.review summary').first().click()
   await shot('report')
   await page.getByRole('link', { name: 'Dashboard' }).click()

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ChevronRight, LayoutDashboard, LogOut, Plus, FileCode2, History, ArrowUpRight, UploadCloud, X, ShieldCheck } from 'lucide-react'
+import { ArrowRight, ChevronRight, LayoutDashboard, LogOut, Plus, FileCode2, History, ArrowUpRight, UploadCloud, X, ShieldCheck, GraduationCap, BriefcaseBusiness } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/jetbrains-mono'
 import { api, account, save } from './api'
@@ -8,6 +8,7 @@ import Auth from './Auth'
 import { Logo, Waves } from './Art'
 import Session from './Session'
 import './style.css'
+import './learning.css'
 
 function Dashboard({ user }) {
   const [history, setHistory] = useState()
@@ -37,7 +38,7 @@ function Dashboard({ user }) {
     <div className="list">{history?.map(v =>
       <a key={v.id} className="card item" href={(v.score === null ? '/session/' : '/report/') + v.id}>
         <div className="fileIcon"><FileCode2 /></div>
-        <div className="fileInfo"><strong>{v.filename}</strong><small>{v.language} · {new Date(v.updated).toLocaleDateString(undefined, {month:'short',day:'numeric',year:'numeric'})}</small></div>
+        <div className="fileInfo"><strong>{v.filename}</strong><small>{v.language} · {v.practice_mode === 'learning' ? 'Learning' : 'Interview'} · {new Date(v.updated).toLocaleDateString(undefined, {month:'short',day:'numeric',year:'numeric'})}</small></div>
         {v.score !== null ? <><b className="mint">{v.score}%</b><span>View report</span></> : <><small>{v.answered}/{v.total} answered</small><b>Resume</b></>}
         <ChevronRight />
       </a>)}</div>
@@ -46,11 +47,17 @@ function Dashboard({ user }) {
 
 function Upload() {
   const [config, setConfig] = useState()
+  const [mode, setMode] = useState('learning')
   const [file, setFile] = useState()
   const [drag, setDrag] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { api('config').then(setConfig).catch(e => setError(e.message)) }, [])
+  useEffect(() => {
+    api('config').then(data => {
+      setConfig(data)
+      if (!data.hosted) setMode('interview')
+    }).catch(e => setError(e.message))
+  }, [])
   const types = Object.values(config?.languages || {}).flat()
   function choose(f) {
     if (!f || busy) return
@@ -64,6 +71,7 @@ function Upload() {
   async function start() {
     const data = new FormData()
     data.append('file', file)
+    data.append('practice_mode', mode)
     setBusy(true)
     setError('')
     try {
@@ -88,6 +96,23 @@ function Upload() {
           <><UploadCloud /><h3>Drop your file here or <b>browse</b></h3><small>{Object.keys(config.languages).join(' · ')} · 64 KB max</small></>}
       </label>
       {file && <button className="remove" disabled={busy} onClick={() => { setFile(null); setError('') }}><X /> Remove file</button>}
+      <fieldset className="modes" disabled={busy}>
+        <legend>Practice mode</legend>
+        <div>
+          <label>
+            <input type="radio" name="mode" value="learning" checked={mode === 'learning'}
+              disabled={!config.hosted} onChange={() => setMode('learning')} />
+            <strong><GraduationCap />Learning</strong>
+            <small>{config.hosted ? 'Get two hints per question or reveal a worked answer.' : 'AI help needs a Groq key.'}</small>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="interview" checked={mode === 'interview'}
+              onChange={() => setMode('interview')} />
+            <strong><BriefcaseBusiness />Interview</strong>
+            <small>Answer on your own and get feedback after each attempt.</small>
+          </label>
+        </div>
+      </fieldset>
       <p className="note"><ShieldCheck /> <span>Your code is parsed, never run. {config.hosted ?
         'Groq receives selected code and your answers. Remove secrets before uploading.' :
         'Local practice is active. Scores estimate keyword and example coverage, not correctness.'}</span></p>

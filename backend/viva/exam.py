@@ -60,6 +60,7 @@ def questions(language, source, symbols):
                  'Write one short question for each provided topic and focus in order. '
                  'Use specific identifiers. Verify every premise against the excerpt. '
                  'For code flow ask what changes in a specific step without assuming the result. '
+                 'Supply concrete inputs for questions about specific iterations. '
                  'For edge cases give a concrete input. For efficiency ask for a justified cost. '
                  'Return {"questions":["...", "...", "..."]}.',
                  dict(language=language, tasks=specs, excerpts=context(source, symbols)))
@@ -107,13 +108,87 @@ def practice(viva, question, answer):
     return score, " ".join(comments), f"Focus on {question['focus']}. {hint} What does that tell you?" if score < 7 else ""
 
 
-def grade(viva, answer):
-    index = len(viva.answers)
-    q = viva.questions[index]
+def question_context(viva, q):
     payload = dict(language=viva.language, excerpts=context(viva.source, viva.symbols),
-                   question=q, answer=answer)
+                   question={key: q[key] for key in ("text", "topic", "focus")})
     if q.get("followup"):
-        payload["previous"] = viva.answers[-1]
+        previous = viva.answers[-1]
+        payload["previous"] = dict(question=previous["text"], answer=previous["answer"],
+                                   feedback=previous["feedback"])
+    return payload
+
+
+class AssistanceUnavailable(Exception):
+    """The question should stay open if a useful response wasn't available."""
+
+
+def give_hint(viva):
+    q = viva.questions[len(viva.answers)]
+    hints = q.get("hints", [])
+    instruction = ("Suggest a small input to trace by hand. Write it in words without any equals sign. "
+                   if hints else "Ask about the general idea or purpose of this step. ")
+    result = ask(instruction + 'Write two alternative clues, each a single guiding question under 25 words. '
+                 'Begin the alternative with What or Which and ask about a decision in plain English, using no code or numbers. '
+                 'Omit introductory text, assignments, formulas, code snippets, final values and complexity classes. '
+                 'Check that the learner still needs to work out the answer. Avoid repeating a prior clue. '
+                 'Return {"hint":"...", "alternative":"..."}.',
+                 dict(**question_context(viva, q), previous_hints=hints))
+    if not isinstance(result, dict):
+        raise AssistanceUnavailable
+    seen = {s.casefold() for s in [*hints, q["text"]]}
+    for field in ("hint", "alternative"):
+        try:
+            hint = clean(result.get(field), 400)
+        except ValueError:
+            continue
+        if hint.casefold() in seen or re.search(r"(?<![<>=!])=(?!=)|\bO\s*\(|\breturn\s+-?\d+", hint):
+            continue
+        if not hint.endswith("?") and not re.match(r"(?i)^(consider|look|think|try|trace|inspect|compare)\b", hint):
+            continue
+        q["hints"] = [*hints, hint]
+        return
+    raise AssistanceUnavailable
+
+
+def reveal(viva):
+    q = viva.questions[len(viva.answers)]
+    symbol = next(s for s in viva.symbols if s["name"] == q["focus"])
+    result = ask('Teach the answer to the current question. Check its premise and correct any mistake. '
+                 'State necessary assumptions. Give a direct answer, a simple explanation citing an '
+                 'actual identifier or expression, and an interview response in two spoken sentences. '
+                 'Begin the interview response with "I" and explain why. Do not give code as the response. '
+                 'In evidence, copy exactly one relevant line from the focused source excerpt. '
+                 'Provide a short new application question to test understanding within the same function signature. '
+                 'Do not invent line numbers. If the excerpt is insufficient return {}. '
+                 'Return {"answer":"...", "explanation":"...", "interview_response":"...", '
+                 '"evidence":"...", "followup":"..."}.',
+                 question_context(viva, q))
+    try:
+        direct = result["answer"]
+        if type(direct) in (int, float, bool):
+            direct = str(direct)
+        solution = dict(answer=clean(direct, 900),
+                        explanation=clean(result["explanation"], 1400),
+                        example=clean(result["interview_response"], 1000),
+                        first=symbol["first"], last=symbol["last"])
+        # Only cite a precise line if we can match it to the actual file.
+        lines = viva.source.split("\n")
+        evidence = result.get("evidence")
+        if isinstance(evidence, str) and evidence.strip():
+            matches = [i for i in range(symbol["first"], min(len(lines), symbol["last"]) + 1)
+                       if lines[i - 1].strip() == evidence.strip()]
+            if len(matches) == 1:
+                solution["first"] = solution["last"] = matches[0]
+        followup = (clean(result["followup"], 600) if result.get("followup") else
+                    f"How would you check that reasoning with another input to {q['focus']}?")
+    except (TypeError, ValueError, KeyError) as exc:
+        raise AssistanceUnavailable from exc
+    record(viva, q, "", 0, solution["explanation"], "Groq", followup, solution)
+
+
+def grade(viva, answer):
+    q = viva.questions[len(viva.answers)]
+    payload = dict(**question_context(viva, q), answer=answer)
     result = ask('Assess correctness against the code, specificity and reasoning. Irrelevant answers score 0. '
                  'Check the premise of the question. Credit answers that correctly challenge a false premise. '
                  'Give two sentences of actionable feedback. Do not mention the follow-up in feedback. '
@@ -129,13 +204,30 @@ def grade(viva, answer):
     except (ValueError, TypeError, KeyError, AttributeError):
         score, feedback, followup = practice(viva, q, answer)
         mode = "Local"
+    record(viva, q, answer, score, feedback, mode, followup)
+
+
+def record(viva, q, answer, score, feedback, mode, followup, solution=None):
+    index = len(viva.answers)
     if followup and any(followup.casefold() == item["text"].casefold() for item in viva.questions):
         followup = f"Consider {q['focus']}. {TOPICS[q['topic']][1]} Can you give a concrete example?"
     if followup and not q.get("followup") and len(viva.questions) < 5:
         viva.questions.insert(index + 1, dict(topic=q["topic"], focus=q["focus"], text=followup, followup=True))
-    viva.answers.append(dict(**q, answer=answer, score=score, feedback=feedback, mode=mode))
+    elif solution:
+        # At the session limit, keep the comprehension check ungraded.
+        solution["check"] = followup
+    cap = 0 if solution else 10 - len(q.get("hints", []))
+    viva.answers.append(dict(**q, answer=answer, score=min(score, cap), cap=cap,
+                             feedback=feedback, mode=mode, solution=solution))
     if len(viva.answers) == len(viva.questions):
         viva.score = round(10 * sum(a["score"] for a in viva.answers) / len(viva.answers))
+
+
+def assistance_stats(viva):
+    solo = [a["score"] for a in viva.answers if not a.get("hints") and not a.get("solution")]
+    return dict(independent=len(solo), accuracy=round(10 * sum(solo) / len(solo)) if solo else None,
+                hints=sum(len(a.get("hints", [])) for a in viva.answers),
+                reveals=sum(bool(a.get("solution")) for a in viva.answers))
 
 
 def breakdown(viva):
