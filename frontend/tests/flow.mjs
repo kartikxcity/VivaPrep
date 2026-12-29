@@ -79,15 +79,22 @@ async function run(width, height, mobile) {
   await examiner.evaluate(img => img.decode())
   // The scene pauses off screen when a mobile user scrolls to the mode selector.
   await examiner.scrollIntoViewIfNeeded()
-  await page.waitForFunction(() => document.querySelector('.satellite').style.left !== '')
+  await page.waitForFunction(() => document.querySelector('.satellite').style.transform !== '')
   const tag = page.locator('.satellite').first()
+  const scene = page.locator('.scene')
   const start = await tag.getAttribute('style')
-  await page.waitForFunction(old => document.querySelector('.satellite').getAttribute('style') !== old, start)
+  const heightAtStart = await scene.evaluate(el => el.style.getPropertyValue('--rise'))
+  await page.waitForFunction(([oldTag, oldHeight]) =>
+    document.querySelector('.satellite').getAttribute('style') !== oldTag &&
+    document.querySelector('.scene').style.getPropertyValue('--rise') !== oldHeight,
+    [start, heightAtStart])
   await page.emulateMedia({reducedMotion: 'reduce'})
   await page.waitForFunction(() => document.querySelector('.scene').style.getPropertyValue('--pan') === '0px')
   const still = await tag.getAttribute('style')
+  const resting = await scene.getAttribute('style')
   await shot('upload')
   assert.equal(await tag.getAttribute('style'), still)
+  assert.equal(await scene.getAttribute('style'), resting)
   await page.emulateMedia({reducedMotion: 'no-preference'})
   if (learning) {
     await page.locator('input[value="learning"]').check()

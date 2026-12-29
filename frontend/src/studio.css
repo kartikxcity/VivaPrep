@@ -6,16 +6,22 @@
   background: radial-gradient(ellipse closest-side,#165f9244,transparent);
 }
 .scene canvas,.scene img { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: contain }
-.scene img { filter: url(#examiner-alpha); mix-blend-mode: screen; transform: translateX(var(--pan,0px)) }
-.scene::before,.scene::after {
-  content: ''; position: absolute; bottom: -2%; left: -10%; width: 120%; height: 12%;
-  border: 1px solid #95dffc88; border-radius: 50%; box-shadow: 0 0 16px #00c3ff36;
-  background: radial-gradient(ellipse,#3df1ff63,transparent 65%);
+.scene img {
+  filter: url(#examiner-alpha);
+  mix-blend-mode: screen;
+  transform-origin: 50% 0;
+  transform: translate3d(var(--pan, 0px), var(--rise, -9px), 0) scale(.93);
+  will-change: transform;
 }
-.scene::after { height: 20%; bottom: -16%; border: none; box-shadow: none; filter: blur(14px); background:
-  radial-gradient(ellipse 8% 110% at 32% 0,#b25dff80,transparent),
-  radial-gradient(ellipse 10% 95% at 50% 0,#00efffa6,transparent),
-  radial-gradient(ellipse 7% 82% at 66% 0,#fe8ed97d,transparent) }
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 79% -10% -7%;
+  background: radial-gradient(ellipse closest-side, #26ffe535, #5b7bfa14 55%, transparent);
+}
+.scene .facets {
+  translate: calc(var(--pan, 0px) * -.6) calc(var(--rise, -9px) * .38);
+}
 .facets,.facets::before,.facets::after {
   position: absolute; inset: 3% 33% 18% 35%; background: linear-gradient(124deg,#19d9ff36,transparent 54%);
   border: 1px solid #84e4ff4a; border-radius: 14px; transform: skewY(24deg);
@@ -23,7 +29,7 @@
 .facets::before,.facets::after { content: ''; inset: 23% 20% -2% -24%; background: linear-gradient(140deg,#9f8bff30,transparent 70%); transform: none }
 .facets::after { inset: 52% 42% 1% -44% }
 .satellite {
-  position: absolute; color: #fff; display: flex; align-items: center; gap: .45em;
+  position: absolute; left: 50%; top: 50%; will-change: transform; color: #fff; display: flex; align-items: center; gap: .45em;
   font-size: clamp(12px,1vw,15px); font-weight: 800;
   border-radius: 30px; padding: .42em .95em; border: 1px solid var(--tint);
   background: linear-gradient(125deg,color-mix(in srgb,var(--tint) 37%,#0c1832),#12182f 55%);
@@ -44,5 +50,6 @@
   .satellite { font-size: 11px; padding: .3em .6em }
 }
 @media (prefers-reduced-motion: reduce) {
+  .scene img, .satellite { will-change: auto }
   .upload-card .spin { animation: none }
 }

@@ -17,7 +17,7 @@ export function BiolumeMesh({ className = '', intensity = 1, showWave = true }) 
     let w = 0
     let h = 0
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     let mx = 0
     let my = 0
@@ -44,21 +44,23 @@ export function BiolumeMesh({ className = '', intensity = 1, showWave = true }) 
     }
 
     function onMove(e) {
+      if (reduced.matches || e.pointerType !== 'mouse') return
       tx = (e.clientX / window.innerWidth - 0.5) * 2
       ty = (e.clientY / window.innerHeight - 0.5) * 2
     }
 
-    resize()
-    window.addEventListener('resize', resize)
-    if (!reduced) window.addEventListener('pointermove', onMove, { passive: true })
-
+    let previous = 0
     let t = 0
     const rows = 15
     const cols = 38
 
-    function draw() {
-      mx += (tx - mx) * 0.04
-      my += (ty - my) * 0.04
+    function draw(now) {
+      const dt = Math.max(0, Math.min((now - previous) / 1000, .08))
+      previous = now
+      const ease = 1 - Math.exp(-2.5 * dt)
+      mx += (tx - mx) * ease
+      my += (ty - my) * ease
+      t += dt * .84
 
       const light = document.documentElement.getAttribute('data-theme') === 'light'
       ctx.clearRect(0, 0, w, h)
@@ -153,19 +155,36 @@ export function BiolumeMesh({ className = '', intensity = 1, showWave = true }) 
         ctx.fill()
       }
 
-      if (!reduced) {
-        t += 0.014
-        raf = requestAnimationFrame(draw)
-      }
+      if (!reduced.matches) raf = requestAnimationFrame(draw)
     }
 
-    draw()
+    function refresh() {
+      cancelAnimationFrame(raf)
+      if (document.hidden) return
+      if (reduced.matches) mx = my = tx = ty = 0
+      previous = performance.now()
+      draw(previous)
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      resize()
+      refresh()
+    })
+    resizeObserver.observe(canvas)
+    const themeObserver = new MutationObserver(refresh)
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('visibilitychange', refresh)
+    reduced.addEventListener('change', refresh)
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
+      resizeObserver.disconnect()
+      themeObserver.disconnect()
+      reduced.removeEventListener('change', refresh)
+      document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('pointermove', onMove)
     }
-  }, [intensity])
+  }, [intensity, showWave])
 
   return <canvas ref={canvasRef} className={`biolume-canvas ${className}`} aria-hidden="true" />
 }

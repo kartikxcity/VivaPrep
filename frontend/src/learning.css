@@ -1,4 +1,4 @@
-/* ==================== SPLIT LIQUID-ORB UPLOAD VIEW ==================== */
+/* ==================== SPLIT UPLOAD VIEW ==================== */
 .upload-split {
   display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
@@ -56,6 +56,7 @@
   margin: 0 !important;
 }
 .modes-pill > div {
+  position: relative;
   padding: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
@@ -92,13 +93,50 @@
   justify-content: center;
 }
 .modes-pill label svg { display: none }
-.modes-pill label:has(:checked) {
-  background: linear-gradient(125deg, #6efbe6 0%, #2af0dc 100%) !important;
-  border-color: transparent !important;
-  box-shadow: 0 6px 24px -6px rgba(0, 245, 212, 0.55) !important;
+.modes-pill > div::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 6px);
+  border-radius: inherit;
+  background: linear-gradient(125deg, #6efbe6, #2af0dc);
+  box-shadow: 0 5px 20px -6px rgba(0, 245, 212, .5);
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
 }
-[data-theme="light"] .modes-pill label:has(:checked) {
-  background: linear-gradient(125deg, #009c93 0%, #007ea7 100%) !important;
+.modes-pill > div:has(input[value="interview"]:checked)::before {
+  transform: translateX(calc(100% + 4px));
+}
+[data-theme="light"] .modes-pill > div::before {
+  background: linear-gradient(125deg, #009c93, #007ea7);
+  box-shadow: 0 5px 14px -7px #007ea780;
+}
+.modes-pill label:has(:checked) {
+  box-shadow: none;
+}
+.modes-pill label strong { transition: color .22s ease }
+.upload-card .drop > svg {
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.upload-card .drop:is(:hover, :focus-within, .drag) > svg {
+  transform: translateY(-5px);
+}
+@media (max-width: 680px) {
+  .modes-pill > div { border-radius: 24px }
+  .modes-pill > div::before {
+    width: auto;
+    right: 4px;
+    height: calc(50% - 6px);
+    bottom: auto;
+  }
+  .modes-pill > div:has(input[value="interview"]:checked)::before {
+    transform: translateY(calc(100% + 4px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modes-pill > div::before, .upload-card .drop > svg { transition: none }
+  .upload-card .drop:is(:hover, :focus-within, .drag) > svg { transform: none }
 }
 .modes-pill label:has(:checked) strong {
   color: #031a1e !important;
