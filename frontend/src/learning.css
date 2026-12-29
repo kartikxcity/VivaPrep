@@ -1,25 +1,8 @@
-.narrow { margin-top: 0 }
-.narrow .upload { margin-top: 24px }
-.upload .drop { padding: 34px 16px }
-.modes { padding: 0; margin: 25px 0 0; border: 0; min-width: 0 }
-.modes legend { padding: 0; margin-bottom: 12px; font-weight: 700 }
-.modes > div, .tools, .assistance {
+.tools, .assistance {
   display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;
 }
-.modes label {
-  background: #0e0f1b; cursor: pointer; padding: 17px; border: 1px solid #333448;
-  border-radius: 13px; transition: border-color .2s, background-color .2s;
-}
-.modes label:hover { border-color: #71678f }
-.modes label:has(:checked) { background: #211b38; border-color: #9578fa; box-shadow: 0 0 20px #795aff12 }
-.modes label:has(:disabled) { cursor: default; opacity: .55 }
-.modes label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px }
-.modes input { float: right; margin: 2px 0 0 5px; width: 17px; height: 17px; accent-color: #a98cff }
-.modes strong,.tools button,.clue strong { display: flex; align-items: center; gap: 8px }
-.modes strong { font-size: 16px }
-.modes svg { color: var(--accent) }
-.modes label:last-child svg { color: var(--mint) }
-.modes small,.review summary small { display: block; margin-top: 6px; font-weight: 500 }
+.review summary small { display: block; margin-top: 6px; font-weight: 500 }
+.tools button,.clue strong { display: flex; align-items: center; gap: 8px }
 .modeName { color: var(--accent); font-size: 14px; font-weight: 650 }
 .workspace > .modeName { display: inline-block; margin-top: 7px }
 .tools { margin: 19px 0 9px }
@@ -55,12 +38,9 @@
 .assistance div:nth-child(3) strong { color: var(--accent) }
 .assistance div:last-child strong { color: #ffc391 }
 @media(max-width: 680px) {
-  .modes > div { grid-template-columns: 1fr }
-  .modes label { padding: 13px 15px }
   .assistance { grid-template-columns: 1fr 1fr }
   .assistance div { padding: 12px }
   .assistance small { font-size: 12px }
-  .upload .drop { padding: 25px 12px }
   .tools { gap: 8px }
   .tools button { padding: 7px 4px; font-size: 13px; gap: 5px }
   .confirm { padding: 14px 12px }

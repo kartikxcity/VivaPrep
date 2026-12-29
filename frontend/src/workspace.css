@@ -34,8 +34,6 @@ nav .icon { margin-left: -20px }
 .fileIcon { padding: 12px; display: flex; background: #262143; color: var(--accent); border-radius: 12px }
 .fileInfo { flex: 1; min-width: 0 }
 .fileInfo small { display: block; margin-top: 3px; font-weight: 500 }
-.narrow { max-width: 680px; margin: 24px auto 0 }
-.upload { padding: 32px; margin-top: 35px }
 .drop { position: relative; padding: 65px 18px; border: 1px dashed #66578d; border-radius: 14px; background: #19172b; text-align: center; transition: background-color .2s }
 .drop small { display: block }
 .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
@@ -102,7 +100,6 @@ pre em { display: inline-block; text-align: right; margin-right: 18px; width: 44
   .sectionTitle { margin: 30px 0 16px }
   .item { padding: 16px 12px; gap: 10px; font-size: 14px }
   .fileIcon { padding: 8px }
-  .narrow { margin-top: 0 }
   .card.upload,.card.question { padding: 18px }
   .drop { padding: 44px 16px }
   .report > .row { align-items: flex-start; flex-direction: column; gap: 18px }

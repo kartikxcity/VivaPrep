@@ -1,7 +1,4 @@
-import { Braces, CodeXml, Terminal } from 'lucide-react'
-
-// The same contour illustration also fits the dashboard banner.
-export function Waves({ tiles = false }) {
+export function Waves() {
   const curves = []
   for (let i = 0; i < 61; i++) {
     const t = i / 60
@@ -26,7 +23,6 @@ export function Waves({ tiles = false }) {
         <circle key={i} cx={(i * 151.72) % 800} cy={240 + 212 * Math.sin(i * 62.735)}
           r={i % 11 === 0 ? 2.3 : 1.1} fill={i % 3 ? '#bcb4ff' : '#70f9ff'} opacity={(i % 7 + 1) / 9} />)}
     </svg>
-    {tiles && <><i><Braces /></i><i><CodeXml /></i><i><Terminal /></i></>}
   </div>
 }
 
