@@ -1,49 +1,292 @@
-.tools, .assistance {
-  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;
+/* ==================== SPLIT LIQUID-ORB UPLOAD VIEW ==================== */
+.upload-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 44px;
+  align-items: center;
+  min-height: calc(100svh - 190px);
+  padding: 16px 0;
 }
-.review summary small { display: block; margin-top: 6px; font-weight: 500 }
-.tools button,.clue strong { display: flex; align-items: center; gap: 8px }
-.modeName { color: var(--accent); font-size: 14px; font-weight: 650 }
-.workspace > .modeName { display: inline-block; margin-top: 7px }
-.tools { margin: 19px 0 9px }
+.upload-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.upload-hero h1 {
+  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.048em;
+}
+.upload-hero h1 span {
+  background: linear-gradient(108deg, var(--accent) 0%, #5eead4 45%, var(--accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.upload-hero p {
+  font-size: 16px;
+  max-width: 28em;
+}
+.upload-panel {
+  display: grid;
+  justify-items: end;
+}
+.upload-card {
+  width: min(100%, 490px) !important;
+  padding: 28px !important;
+}
+.upload-card .drop {
+  margin-top: 20px;
+  padding: 44px 18px;
+}
+.upload-card .primary {
+  width: 100%;
+  margin-top: 20px;
+}
+.upload-card .remove {
+  font-size: 13px;
+  margin-top: 10px;
+  margin-left: auto;
+  color: var(--coral);
+}
+
+/* Segmented pill toggle inside upright Upload card */
+.modes-pill {
+  margin: 0 !important;
+}
+.modes-pill > div {
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 4px !important;
+}
+[data-theme="light"] .modes-pill > div {
+  background: rgba(11, 56, 68, 0.06);
+  border-color: rgba(11, 56, 68, 0.12);
+}
+.modes-pill label {
+  position: relative;
+  padding: 9px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  backdrop-filter: none;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  transform: none !important;
+}
+.modes-pill label input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: inherit;
+}
+.modes-pill label strong {
+  font-size: 14px !important;
+  justify-content: center;
+}
+.modes-pill label svg { display: none }
+.modes-pill label:has(:checked) {
+  background: linear-gradient(125deg, #6efbe6 0%, #2af0dc 100%) !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 24px -6px rgba(0, 245, 212, 0.55) !important;
+}
+[data-theme="light"] .modes-pill label:has(:checked) {
+  background: linear-gradient(125deg, #009c93 0%, #007ea7 100%) !important;
+}
+.modes-pill label:has(:checked) strong {
+  color: #031a1e !important;
+}
+[data-theme="light"] .modes-pill label:has(:checked) strong {
+  color: #ffffff !important;
+}
+.mode-desc {
+  margin-top: 11px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .upload-split {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    min-height: auto;
+  }
+  .upload-hero {
+    align-items: center;
+    text-align: center;
+  }
+  .upload-hero p { max-width: 34em }
+  .upload-panel { justify-items: center }
+  .upload-card { width: 100% !important }
+}
+
+/* ==================== LEARNING MODE & HYPERGLASS CONTROLS ==================== */
+.narrow .upload { margin-top: 24px }
+.upload .drop { padding: 38px 18px }
+
+.modes { padding: 0; margin: 24px 0 0; border: 0; min-width: 0 }
+.modes legend { padding: 0; margin-bottom: 12px; font-weight: 750; color: var(--text-strong) }
+.modes > div, .tools, .assistance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.modes label {
+  background: var(--field-bg);
+  cursor: pointer;
+  padding: 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+.modes label:hover { border-color: var(--line-strong); transform: translateY(-2px) }
+.modes label:has(:checked) {
+  background: var(--mint-soft);
+  border-color: var(--accent);
+  box-shadow: 0 8px 26px -12px var(--mint-soft), var(--specular);
+}
+.modes label:has(:disabled) { cursor: default; opacity: 0.55; transform: none }
+.modes label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px }
+.modes input {
+  float: right;
+  margin: 2px 0 0 6px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.modes strong, .tools button, .clue strong { display: flex; align-items: center; gap: 8px }
+.modes strong { font-size: 15.5px; color: var(--text-strong) }
+.modes svg { color: var(--accent) }
+.modes label:last-child svg { color: var(--coral) }
+.modes small, .review summary small { display: block; margin-top: 6px; font-weight: 500 }
+
+.modeName {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font: 700 12px var(--mono);
+  color: var(--accent);
+  background: var(--mint-soft);
+  border: 1px solid var(--mint-line);
+}
+.workspace > .modeName { margin-top: 10px }
+
+.tools { margin: 18px 0 8px }
 .tools button {
-  border: 1px solid #3c3751; background: #1b192a; border-radius: 10px;
-  justify-content: center; min-height: 45px; padding: 8px; font-size: 14px; color: #d6caff;
+  border: 1px solid var(--line);
+  background: var(--field-bg);
+  border-radius: 12px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  color: var(--text);
+  backdrop-filter: blur(14px);
 }
-.tools button:first-child { color: var(--mint); background: #102429; border-color: #245050 }
-.tools button:hover:not(:disabled) { background: #2a2446; border-color: var(--accent) }
-.tools button:first-child:hover:not(:disabled) { background: #123739; border-color: #45c2b8 }
-.tools svg { width: 18px }
-.cost { display: block; text-align: center; font-size: 12px }
+.tools button:first-child {
+  color: var(--accent);
+  background: var(--mint-soft);
+  border-color: var(--mint-line);
+}
+.tools button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+  color: var(--text-strong);
+}
+.tools svg { width: 17px; height: 17px }
+.cost { display: block; text-align: center; font-size: 12px; margin-bottom: 4px }
 .question form:has(.tools) .primary { margin-top: 16px }
-.clue,.confirm { border-radius: 12px; font-size: 14px; padding: 15px 17px }
-.question,.clue { scroll-margin-top: 18px }
+
+.clue, .confirm {
+  border-radius: 15px;
+  font-size: 14px;
+  padding: 15px 17px;
+  backdrop-filter: blur(16px);
+  animation: riseIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.question, .clue { scroll-margin-top: 90px }
 .question form:has(.confirm) .primary { display: none }
-.clue { background: #12252b; border-left: 3px solid #4bc8ba; margin-bottom: 16px }
-.clue strong { font-size: 13px; color: var(--mint) }
-.clue p { color: #c3e4e3; line-height: 1.55 }
-.confirm { margin-top: 18px; background: #291f2f; border: 1px solid #574054 }
+
+.clue {
+  background: var(--mint-soft);
+  border: 1px solid var(--mint-line);
+  border-left: 3.5px solid var(--accent);
+  margin-bottom: 14px;
+}
+.clue strong { font-size: 12.5px; font-family: var(--mono); text-transform: uppercase; color: var(--accent) }
+.clue p { color: var(--text); line-height: 1.55 }
+
+.confirm {
+  margin-top: 18px;
+  background: var(--coral-soft);
+  border: 1px solid var(--coral-line);
+}
 .confirm .tools { margin: 13px 0 0 }
-.confirm .tools button:last-child { color: #ffc4ca; background: #3d2334; border-color: #8d4f65 }
-.solution h3 { font-size: 16px; letter-spacing: -.02em; margin: 20px 0 4px }
-.solution small { color: var(--mint); font: 12px var(--mono) }
+.confirm .tools button:last-child {
+  color: var(--warn-text);
+  background: var(--coral-soft);
+  border-color: var(--coral-line);
+}
+
+.solution h3 { font-size: 15.5px; letter-spacing: -0.02em; margin: 18px 0 4px }
+.solution small { color: var(--accent); font: 600 12px var(--mono) }
 .solution h3 + p { margin-top: 5px }
 .feedback .row + small { margin-top: 8px; display: block }
-.previous { margin-bottom: 20px }
-.previous summary { padding: 0; justify-content: space-between; color: var(--accent); font-size: 14px }
-.assistance { grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 16px }
-.assistance div { background: #141522; padding: 18px 20px; border: 1px solid var(--line); border-radius: 13px }
-.assistance strong { display: block; font-size: 25px; letter-spacing: -.04em; margin-bottom: 2px }
-.assistance div:nth-child(2) strong { color: var(--mint) }
-.assistance div:nth-child(3) strong { color: var(--accent) }
-.assistance div:last-child strong { color: #ffc391 }
-@media(max-width: 680px) {
+
+.previous { margin-bottom: 18px }
+.previous summary {
+  padding: 0;
+  justify-content: space-between;
+  color: var(--accent);
+  font-size: 13.5px;
+}
+
+.assistance {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.assistance div {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--specular);
+}
+.assistance strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  margin-bottom: 2px;
+  color: var(--text-strong);
+}
+.assistance div:nth-child(2) strong { color: var(--accent) }
+.assistance div:nth-child(3) strong { color: #38bdf8 }
+.assistance div:last-child strong { color: var(--coral) }
+
+@media (max-width: 680px) {
+  .modes > div { grid-template-columns: 1fr }
+  .modes label { padding: 14px 16px }
   .assistance { grid-template-columns: 1fr 1fr }
-  .assistance div { padding: 12px }
+  .assistance div { padding: 14px }
   .assistance small { font-size: 12px }
+  .upload .drop { padding: 28px 14px }
   .tools { gap: 8px }
-  .tools button { padding: 7px 4px; font-size: 13px; gap: 5px }
-  .confirm { padding: 14px 12px }
+  .tools button { padding: 7px 6px; font-size: 13px; gap: 5px }
+  .confirm { padding: 14px }
   .confirm button svg { display: none }
-  .question h2 { margin: 14px 0 18px }
+  .question h2 { margin: 12px 0 18px }
 }

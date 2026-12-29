@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 40" fill="none">
-<defs><linearGradient id="a" x2=".9" y2="1"><stop stop-color="#81f4f0"/><stop offset="1" stop-color="#7198ff"/></linearGradient><linearGradient id="b" x1=".8" y1="0" x2=".3" y2="1"><stop stop-color="#d0a1ff"/><stop offset=".6" stop-color="#9562ff"/><stop offset="1" stop-color="#6755fb"/></linearGradient></defs>
-<path d="M1 4Q0 2 2 2H12Q14 2 15 4L27 29 21 39Z" fill="url(#a)"/>
-<path d="M16 29 29 3Q29.5 2 31 2H44Q46 2 45 4L27 37Q26 39 24 39H21Z" fill="url(#b)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40" fill="none">
+  <defs>
+    <linearGradient id="vp-a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00f5d4"/>
+      <stop offset="1" stop-color="#00b4d8"/>
+    </linearGradient>
+    <linearGradient id="vp-b" x1="0.8" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#7efce7"/>
+      <stop offset="0.55" stop-color="#00e0c6"/>
+      <stop offset="1" stop-color="#0077b6"/>
+    </linearGradient>
+  </defs>
+  <path d="M2 5C1 3 2.2 1 4.5 1H12.5C14 1 15.2 1.9 15.8 3.2L25.5 24.5L19.5 36.5L2 5Z" fill="url(#vp-a)"/>
+  <path d="M16.5 26L28.5 3.2C29.1 1.9 30.3 1 31.8 1H42.5C44.8 1 46 3 45 5L27.2 37.2C26.2 39 24.5 39.5 22.8 39.5H19.5L16.5 26Z" fill="url(#vp-b)" opacity="0.92"/>
+  <path d="M13 18L20 3L25 13L19 25L13 18Z" fill="#ff6b6b" opacity="0.22"/>
 </svg>

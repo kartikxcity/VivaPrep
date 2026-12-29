@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CodeXml } from 'lucide-react'
+import './studio.css'
 
 const languages = ['Python', 'C++', 'Java', 'JS']
 
@@ -11,7 +12,6 @@ function animate(stage) {
   if (contexts.some(ctx => !ctx)) return
   const tags = stage.querySelectorAll('.satellite')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const panel = stage.closest('.launch').querySelector('.glass')
   const size = 600
   const tau = Math.PI * 2
   const colors = ['#44fcff', '#ffb375', '#ec94ff', '#739dff']
@@ -21,8 +21,6 @@ function animate(stage) {
     x += (dx - x) * .09
     y += (dy - y) * .09
     stage.style.setProperty('--pan', x * 8 + 'px')
-    panel.style.setProperty('--yaw', x * 3 + 'deg')
-    panel.style.setProperty('--pitch', -y * 3 + 'deg')
     for (const ctx of contexts) ctx.clearRect(0, 0, size, size)
     function light(ctx, px, py, color, r) {
       ctx.fillStyle = '#fff'
@@ -139,15 +137,17 @@ function animate(stage) {
   }
 }
 
-export function Studio({ children }) {
+export function Studio({ compact = false }) {
   const stage = useRef(null)
   useEffect(() => animate(stage.current), [])
-  return <div className="studio">
-    <div className="heroCopy">
-      <h1>Master your <br />code <span>viva.</span></h1>
-      <p>{children}</p>
-    </div>
+  return <div className={compact ? "studio compact" : "studio"}>
     <div className="scene" ref={stage} aria-hidden="true">
+      {/* Remove the black matte even inside a translucent stacking context. */}
+      <svg width="0" height="0" style={{ position: 'absolute' }}>
+        <filter id="examiner-alpha" colorInterpolationFilters="sRGB">
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 2 2 0 0" />
+        </filter>
+      </svg>
       <div className="facets" />
       <canvas />
       <img src="/examiner.webp" alt="" fetchPriority="high" />

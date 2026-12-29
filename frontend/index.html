@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090a12" />
-    <title>VivaPrep · Code interview practice</title>
+    <meta name="theme-color" content="#031016" />
+    <title>VivaPrep · AI Technical Viva Simulator</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('vivaprep-theme')
+        const theme = saved === 'light' || saved === 'dark' ? saved : 'dark'
+        document.documentElement.setAttribute('data-theme', theme)
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -56,7 +56,10 @@ async function run(width, height, mobile) {
   await page.goto(url)
   await page.getByText('Welcome back').waitFor()
   await shot('login')
+  await page.locator('.scene img').evaluate(img => img.decode())
   await click('Sign up')
+  await page.locator('.scene img').evaluate(img => img.decode())
+  await shot('signup')
   await page.locator('[name=name]').fill('Alex')
   await credentials()
   await click('Create account')
@@ -70,10 +73,13 @@ async function run(width, height, mobile) {
   await page.getByText('No sessions yet').waitFor()
   await page.locator('nav a[href="/upload"]').click()
   await page.waitForSelector('input[type=file]',{state:'attached'})
-  await page.locator('input[value="' + (learning ? 'learning' : 'interview') + '"]').check()
+  await page.locator('input[value="interview"]').check()
   await page.emulateMedia({reducedMotion: 'no-preference'})
   const examiner = page.locator('.scene img')
   await examiner.evaluate(img => img.decode())
+  // The scene pauses off screen when a mobile user scrolls to the mode selector.
+  await examiner.scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => document.querySelector('.satellite').style.left !== '')
   const tag = page.locator('.satellite').first()
   const start = await tag.getAttribute('style')
   await page.waitForFunction(old => document.querySelector('.satellite').getAttribute('style') !== old, start)
@@ -83,6 +89,11 @@ async function run(width, height, mobile) {
   await shot('upload')
   assert.equal(await tag.getAttribute('style'), still)
   await page.emulateMedia({reducedMotion: 'no-preference'})
+  if (learning) {
+    await page.locator('input[value="learning"]').check()
+    await page.locator('.scene img').evaluate(img => img.decode())
+    await shot('learning')
+  }
   const fileInput = page.locator('input[type=file]')
   const startButton = page.getByRole('button', {name: 'Start viva'})
   for (const [filename, bytes] of [['notes.txt', 1], ['empty.py', 0], ['large.cpp', 65537]]) {
